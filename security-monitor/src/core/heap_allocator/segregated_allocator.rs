@@ -110,22 +110,23 @@ struct SizeClassHeap {
     start: ConfidentialMemoryAddress,
     end: *const usize,
     unused: usize,
-    free_lists: [*mut u8; NUMBER_OF_SIZE_CLASSES],
+    free_lists: [*mut u8; 13],
 }
 
 unsafe impl Send for SizeClassHeap {}
 
 impl SizeClassHeap {
-    fn new(start: ConfidentialMemoryAddress, end: *const usize) -> Self {
-        Self { start, end, unused: 0, free_lists: [null_mut(); NUMBER_OF_SIZE_CLASSES] }
+    fn new(start: ConfidentialMemoryAddress, limit: *const usize) -> Self {
+        let no_block = null_mut();
+        Self { start, end: limit, unused: 0, free_lists: [no_block; 13] }
     }
 
     fn allocate(&mut self, layout: Layout) -> Option<ConfidentialMemoryAddress> {
         if layout.align() > BLOCK_ALIGNMENT {
-            // limitation: no special alignemnts supported right now.
+            // limitation: no special alignments supported right now.
             return None;
         }
-        let class = size_class_of(layout.size())?;
+        let class: usize = size_class_of(layout.size())?;
 
         // check free list of class
         if let Some(block) = self.pop_free_block(class) {
@@ -138,7 +139,7 @@ impl SizeClassHeap {
 
     // Returns ownership of a whole size-class block to the heap's free list.
     fn deallocate(&mut self, pointer: *mut u8, layout: Layout) {
-        let class = size_class_of(layout.size()).unwrap();
+        let class: usize = size_class_of(layout.size()).unwrap();
 
         // insert old head as next pointer
         unsafe { pointer.cast::<*mut u8>().write(self.free_lists[class]) };
@@ -170,7 +171,12 @@ impl SizeClassHeap {
 
     // Turns an offset into an address
     fn block_at(&self, offset: usize) -> Option<ConfidentialMemoryAddress> {
-        MemoryLayout::read().confidential_address_at_offset_bounded(&self.start, offset, self.end).ok()
+        let start = &self.start;
+        let end = self.end;
+        match MemoryLayout::read().confidential_address_at_offset_bounded(start, offset, end) {
+            Ok(address) => Some(address),
+            Err(_) => None,
+        }
     }
 }
 
