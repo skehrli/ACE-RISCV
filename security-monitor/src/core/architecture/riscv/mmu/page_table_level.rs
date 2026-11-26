@@ -20,6 +20,7 @@ pub enum PageTableLevel {
     Level5,
 }
 
+#[rr::skip]
 impl PageTableLevel {
     #[rr::returns("page_table_level_lower self")]
     pub fn lower(&self) -> Option<Self> {

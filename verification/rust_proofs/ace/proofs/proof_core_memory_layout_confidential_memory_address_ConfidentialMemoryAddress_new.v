@@ -6,7 +6,7 @@ From sm.ace.generated Require Import generated_template_core_memory_layout_confi
 Set Default Proof Using "Type".
 
 Section proof.
-Context `{!refinedrustGS Σ}.
+Context `{RRGS : !refinedrustGS Σ}.
 Lemma core_memory_layout_confidential_memory_address_ConfidentialMemoryAddress_new_proof (π : thread_id) :
   core_memory_layout_confidential_memory_address_ConfidentialMemoryAddress_new_lemma π.
 Proof.

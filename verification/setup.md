@@ -13,33 +13,46 @@ For using the RefinedRust toolchain and checking the verified parts of the code,
 First of all, open a terminal and navigate to the directory containing this file.
 Make sure that there is a subdirectory called `refinedrust` that is up-to-date.
 
-### Installing Coq and the RefinedRust Coq libraries
+### Rocq dependencies and local RefinedRust libraries
 
-First of all, we will install Coq and the RefinedRust Coq implementation.
-For that, you are going to need [opam](https://opam.ocaml.org/) installed.
+Opam provides Rocq and external dependencies such as Iris and stdpp. Dune builds
+RefinedRust, Radium, Lithium, and the RefinedRust standard-library specifications
+directly from `verification/refinedrust`, in the same workspace as ACE.
+You are going to need [opam](https://opam.ocaml.org/) installed.
 If you have not installed opam yet, refer to the instructions at https://opam.ocaml.org/doc/Install.html.
 After the first installation, run `opam init`.
 
-Now, run the following commands in the shell opened previously:
-```
-opam switch create refinedrust-ace --packages=ocaml-variants.4.14.1+options,ocaml-option-flambda
-eval $(opam env)
-opam switch link refinedrust-ace .
+The development switch used here is named `refinedrust` (Rocq 9.2). If setting
+up a new machine, create it first:
 
-REFINEDRUST_ROOT=$PWD/refinedrust ./refinedrust/scripts/setup-coq.sh
-REFINEDRUST_ROOT=$PWD/refinedrust ./refinedrust/scripts/install-typesystem.sh
-REFINEDRUST_ROOT=$PWD/refinedrust ./refinedrust/scripts/install-stdlib.sh
+```sh
+opam switch create refinedrust --packages=ocaml-variants.4.14.2+options,ocaml-option-flambda
+```
 
-```
-The setup script will setup your opam switch to include all dependencies of RefinedRust.
-Afterwards, we install RefinedRust itself and its standard library specifications.
+From `verification`, install the external dependencies and initialize the local
+Dune project:
 
-#### Updating RefinedRust's Coq libraries
-To update for a new version of RefinedRust, update your checkout and then re-run the last two commands above from the verification subfolder of this repository:
+```sh
+OPAMSWITCH=refinedrust REFINEDRUST_ROOT="$PWD/refinedrust" ./refinedrust/scripts/setup-coq.sh
+make -C refinedrust setup-dune
 ```
-REFINEDRUST_ROOT=$PWD/refinedrust ./refinedrust/scripts/install-typesystem.sh
-REFINEDRUST_ROOT=$PWD/refinedrust ./refinedrust/scripts/install-stdlib.sh
+
+Keep `refinedrust` included in `verification/dune`. Use explicit Dune targets
+without `--only-packages ace`, which would exclude the local RefinedRust packages.
+For example:
+
+```sh
+opam exec --switch=refinedrust -- dune build theories/heap_allocator/range.vo
+opam exec --switch=refinedrust -- dune build rust_proofs/ace/proofs/proof_core_heap_allocator_segregated_allocator_SizeClassHeap_block_at.vo
 ```
+
+#### Updating RefinedRust's Rocq libraries
+
+After editing a typing rule or updating the checkout, run the desired Dune target
+again. Dune recompiles its affected dependencies incrementally in
+`verification/_build`; no opam reinstall of `refinedrust` or `refinedrust-stdlib`
+is needed. The first local build populates this cache. Typing-rule-only changes
+do not require rebuilding the Rust frontend or regenerating the Rust translation.
 
 ### Installing the RefinedRust frontend
 
@@ -64,8 +77,17 @@ REFINEDRUST_ROOT=$PWD/refinedrust ./refinedrust/scripts/install-frontend.sh
 ```
 
 ### Interactive proofs
-You can interactively explore the Coq code with an editor with a Coq plugin (such as Coqtail for vim, ProofGeneral for emacs, or VSCoq for VSCode).
-If the Coq plugin of your choice does not provide native support for the `dune` build system, you may want to run `make coqproject` to generate a `_CoqProject` file that your editor can use to infer the project structure.
+Use Dune-generated `_RocqProject` files for interactive checking, including Ben's
+Rocq MCP server:
+
+```sh
+opam exec --switch=refinedrust -- dune build rust_proofs/ace/proofs/_RocqProject rust_proofs/pointers_utility/proofs/_RocqProject
+```
+
+The RefinedRust and `rrstd` load paths should point to this checkout and its
+`_build/default/refinedrust` directories. External dependencies still come from
+the opam switch. Restart cached interactive sessions after changing library
+resolution or rebuilding dependencies.
 
 ## Verifying the code
 
@@ -74,5 +96,3 @@ To that end, run (from the root of the repository)
 ```
 make verify
 ```
-
-
