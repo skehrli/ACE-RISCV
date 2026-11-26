@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 use crate::core::memory_layout::ConfidentialMemoryAddress;
 use crate::error::Error;
-use allocator::LockedLinkedListAllocator as HeapAllocator;
+use segregated_allocator::SegregatedAllocator as HeapAllocator;
 
 mod allocator;
 mod segregated_allocator;
